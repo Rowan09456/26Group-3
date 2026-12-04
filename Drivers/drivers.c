@@ -21,7 +21,7 @@
 
 
 
-void screen_params_update(bool door_status, bool ambient_ok, bool user_present) 
+void screen_params_update(bool door_status, bool ambient_ok, bool password_status) 
 {
     ClearDisplay();
     if (ambient_ok) 
@@ -40,14 +40,20 @@ void screen_params_update(bool door_status, bool ambient_ok, bool user_present)
         WriteString(10, 20, (uint8_t *)"Door: Closed");
     }
 
-    if (user_present) 
+    if (password_status) 
     {
-        WriteString(10, 40, (uint8_t *)"User: Present");
+        WriteString(10, 40, (uint8_t *)"Password: OK");
     } else 
     {
-        WriteString(10, 40, (uint8_t *)"User: Not Present");
+        WriteString(10, 40, (uint8_t *)"Password: NOK");
     }
     UpdateDisplay();
+}
+
+void oled_power(bool on)
+{
+    uint8_t command[] = {0x00, on ? 0xAF : 0xAE};
+    i2c_write_blocking(i2c0, 0x3C, command, sizeof command, false);
 }
 
 // void init_all(void)

@@ -37,6 +37,7 @@ target_sources(group3 PRIVATE
     Drivers/Servo/servo.c
     Drivers/Keypad/keypad.c
     Drivers/drivers.c
+    Drivers/Reporting/reporting.c
 )
 
 target_include_directories(group3 PRIVATE
