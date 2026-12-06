@@ -25,24 +25,26 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 pico_sdk_init()
 
 add_executable(group3
- Main/main.c
- AsyncHttpClient.cpp
+ Main/main.cpp
  )
 
 target_sources(group3 PRIVATE 
-    Drivers/Ambient/ssd1306_i2c.c
-    Drivers/Ambient/bme280_spi.c
+    Drivers/Display/display_adapter.c
+    Drivers/Ambient/bme280_shared_adapter.c
     Drivers/Ultrasonic/timer.c
     Drivers/Ultrasonic/ultrasonic.c
     Drivers/Servo/servo.c
     Drivers/Keypad/keypad.c
     Drivers/drivers.c
     Drivers/Reporting/reporting.c
+
+
 )
 
 target_include_directories(group3 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"    
     "${CMAKE_CURRENT_SOURCE_DIR}/Drivers"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shared/Drivers"
 )
 
 target_link_libraries(group3 PRIVATE 

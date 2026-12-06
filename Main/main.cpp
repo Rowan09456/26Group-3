@@ -1,27 +1,32 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <cstdint>
 
 #include "pico/stdlib.h"
 #include "hardware/i2c.h"
 #include "hardware/spi.h"
-#include "Ambient/ssd1306_i2c.h"
-#include "Ambient/bme280_spi.h"
-#include "Ambient/ambient.h"
-#include "Ultrasonic/ultrasonic.h"
-#include "Keypad/keypad.h"
-#include "RTC/rtc.h"
-#include "Reporting/reporting.h"
+#include "Shared/Drivers/ds3231.h"
 
 #include "pico/cyw43_arch.h"
-#include "Servo/servo.h"
 
 #include "hardware/gpio.h"
 #include "hardware/pwm.h"
 #include "hardware/clocks.h"
-#include "drivers.h"
 #include "pico/rand.h"
 #include "secrets.h"
+
+extern "C" {
+#include "Ambient/ambient.h"
+#include "Ultrasonic/timer.h"
+#include "Ultrasonic/ultrasonic.h"
+#include "Keypad/keypad.h"
+#include "Reporting/reporting.h"
+#include "Servo/servo.h"
+#include "drivers.h"
+#include "Display/display.h"
+#include "Ambient/bme280_shared.h"
+}
 
 // Generates a random 6-character password consisting of uppercase letters, digits, and special characters.
 const char *generate_password(void)
@@ -46,7 +51,7 @@ static void wait_for_report(void)
     }
 }
 
-// Logs event to web HMI with timestamp from RTC. If RTC fails, logs event without timestamp.
+// Logs an event to the web HMI with a timestamp from the C++ RTC driver.
 static void log_event(
     const char *event,
     bool door_status,
@@ -54,13 +59,8 @@ static void log_event(
     bool password_status,
     bool user_pres)
 {
-    ds3231_dateTime now;
+    ds3231_dateTime now = ds3231::read_time();
     char timestamp[20];
-
-    if (!ds3231_read_time(&now)) {
-        printf("RTC read failed; could not log %s\r\n", event);
-        return;
-    }
 
     snprintf(
         timestamp,
@@ -129,7 +129,7 @@ int main(void)
     gpio_set_function(mySPI_TX, GPIO_FUNC_SPI);
     gpio_set_function(mySPI_RX, GPIO_FUNC_SPI);
     sleep_ms(10);
-
+   
     uint8_t chip_id = 0;
     read_registers(0xD0, &chip_id, 1);
 
@@ -176,7 +176,7 @@ int main(void)
     unsigned char key = '0';
 
     // RTC initialization.
-    ds3231_init(i2c0);
+    ds3231::init(i2c0);
     bool ambient_ok = true;
 
     oled_power(false);

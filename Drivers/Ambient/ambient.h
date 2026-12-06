@@ -1,15 +1,8 @@
 #ifndef AMBIENT_H
 #define AMBIENT_H
-
-#include <stdbool.h>
-
-#include "bme280_spi.h"
-#include "ssd1306_font.h"
-#include "ssd1306_i2c.h" 
-
 #include <stdbool.h>
 #include <stdint.h>
-#include "bme280_spi.h"
+#include "bme280_shared.h"
 
 static inline bool ambient_passes(void)
 {
