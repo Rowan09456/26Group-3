@@ -8,9 +8,6 @@
 #define WIFI_SSID "Vader"
 #define WIFI_PASSWORD "ZT2023538"
 
-// #define WIFI_SSID "Punjab"
-// #define WIFI_PASSWORD "tinyEffingOnion&254!"
-
 // #define FLASK_IP   "172.16.0.27"
 // #define FLASK_PORT 5000
 

@@ -23,7 +23,7 @@
 #include "pico/rand.h"
 #include "secrets.h"
 
-
+// Generates a random 6-character password consisting of uppercase letters, digits, and special characters.
 const char *generate_password(void)
 {
     static char password[7];
@@ -46,7 +46,7 @@ static void wait_for_report(void)
     }
 }
 
-
+// Logs event to web HMI with timestamp from RTC. If RTC fails, logs event without timestamp.
 static void log_event(
     const char *event,
     bool door_status,
@@ -90,7 +90,7 @@ static void log_event(
     }
 }
 
-
+// Function that reports password to web HMI
 static void report_password(const char *password)
 {
     wait_for_report();
@@ -116,13 +116,14 @@ int main(void)
     gpio_pull_up(5);
     sleep_ms(100);
 
-    // BME280 initialization.
+    // BME280 Initialization.
     gpio_init(mySPI_CSN);
     SSD1306_initialise();
     gpio_put(mySPI_CSN, 1);
     gpio_set_dir(mySPI_CSN, GPIO_OUT);
     printf("SPI initialized for BME280 sensor.\n");
 
+    // SPI Initialization
     spi_init(mySPI, 500000);
     gpio_set_function(mySPI_SCK, GPIO_FUNC_SPI);
     gpio_set_function(mySPI_TX, GPIO_FUNC_SPI);
@@ -165,6 +166,7 @@ int main(void)
     // Keypad initialization.
     keypad_init();
 
+    // Sets inital password to "123456" and initializes password usage counter.
     unsigned char previous_key = KEYPAD_NO_KEY;
     char password_entered[7] = {0};
     char password_correct[7] = "123456";
@@ -258,6 +260,7 @@ int main(void)
             timer1 = timer2;
         }
 
+        // Check for user presence and ambient conditions.
         user_pres = user_present(us_distance);
         sleep_ms(50);
 
@@ -269,8 +272,8 @@ int main(void)
             oled_power(false);
         }
 
-        screen_params_update(
-            door_status, ambient_ok, password_status);
+        // Update the OLED display with current status.
+        screen_params_update(door_status, ambient_ok, password_status);
 
         // Report current presence, ambient, door and password status.
         if (first_report || door_status != last_door_status || ambient_ok != last_ambient_ok || password_status != last_password_status || user_pres != last_user_pres)
@@ -292,6 +295,7 @@ int main(void)
 
         key = get_keypad_pressedKey(1);
 
+        // If a user is present and ambient conditions are acceptable, prompt for password entry.
         if (ambient_ok && user_pres) {
             int i = 0;
             previous_key = KEYPAD_NO_KEY;
@@ -320,11 +324,14 @@ int main(void)
                     us_distance = distance;
                 }
 
-                ambient_ok = ambient_passes();
-                user_pres = user_present(us_distance);
-
-                screen_params_update(
-                    door_status, ambient_ok, password_status);
+               // If ambient conditions or user presence change during password entry, update the display and break out of the loop.
+                if(ambient_passes() != ambient_ok || user_present(us_distance) != user_pres) 
+                {
+                    ambient_ok = ambient_passes();
+                    user_pres = user_present(us_distance);
+                    screen_params_update(door_status, ambient_ok, password_status);
+                }
+                
 
                 if (!ambient_ok || !user_pres) {
                     // Report the conditions that cancelled entry.
@@ -339,6 +346,7 @@ int main(void)
                 }
             }
 
+            // Null-terminate the entered password and print a newline.
             password_entered[i] = '\0';
             printf("\r\n");
 
@@ -347,8 +355,7 @@ int main(void)
                 continue;
             }
 
-            password_status =
-                strcmp(password_entered, password_correct) == 0;
+            password_status = strcmp(password_entered, password_correct) == 0;
 
             // Log each completed password attempt.
             log_event(
@@ -361,6 +368,7 @@ int main(void)
                 user_pres
             );
 
+            // If the password is correct, open the door, hold it open for a specified duration, then close it and reset the password status.
             if (password_status) {
                 printf("Password correct\r\n");
 
@@ -376,8 +384,8 @@ int main(void)
                     user_pres
                 );
 
-                screen_params_update(
-                    door_status, ambient_ok, password_status);
+                // Update the display to reflect the door being open.
+                screen_params_update(door_status, ambient_ok, password_status);
 
                 sleep_ms(DOOR_HOLD_MS);
 
@@ -393,15 +401,17 @@ int main(void)
                     user_pres
                 );
 
-                screen_params_update(
-                    door_status, ambient_ok, password_status);
-            } else {
+                screen_params_update(door_status, ambient_ok, password_status);
+            } 
+            else 
+            {
                 printf("Incorrect password entered.\r\n");
             }
         }
 
         previous_key = key;
 
+        // If the password has been used 5 times, generate a new password, reset the usage counter, and log the change.
         if (password_uses >= 5) {
             log_event(
                 "password_reset_required",
@@ -429,7 +439,7 @@ int main(void)
 
         sleep_ms(1000);
     }
-
+    // Deinitialize the CYW43 Wi-Fi module before exiting.
     cyw43_arch_deinit();
     return 0;
 }
